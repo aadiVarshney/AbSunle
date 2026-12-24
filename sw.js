@@ -1,8 +1,8 @@
 // =====================================================================
 // Service worker. RELEASE RULE: every time you push changes, bump CACHE
-// (chat-cache-v1 -> chat-cache-v2). Never rename this file.
+// (chat-cache-v1 -> chat-cache-v3). Never rename this file.
 // =====================================================================
-const CACHE = 'chat-cache-v2';
+const CACHE = 'chat-cache-v3';
 
 const ASSETS = [
   './',
@@ -30,7 +30,10 @@ const ASSETS = [
 // Download the whole new version in the background. It then WAITS
 // (no skipWaiting here) until the user taps the "update" banner.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  // cache: 'reload' = always fetch fresh copies, never the browser's HTTP cache,
+  // so a new version can't accidentally store old files.
+  event.waitUntil(caches.open(CACHE).then((c) =>
+    c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))));
 });
 
 // Delete old versions, take control of open pages.
