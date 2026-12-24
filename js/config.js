@@ -17,4 +17,4 @@ export const SUPABASE_KEY = 'sb_publishable_Dfs6WqKSaVlrsVqEJYdprA_rg7Ak990';
 export const EMAIL_DOMAIN = 'minichat.local';
 
 // Shown in Settings. Bump together with CACHE in sw.js when you release.
-export const APP_VERSION = 'v1';
+export const APP_VERSION = 'v2';
