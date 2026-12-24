@@ -2,7 +2,7 @@
 // Service worker. RELEASE RULE: every time you push changes, bump CACHE
 // (chat-cache-v1 -> chat-cache-v2). Never rename this file.
 // =====================================================================
-const CACHE = 'chat-cache-v1';
+const CACHE = 'chat-cache-v2';
 
 const ASSETS = [
   './',

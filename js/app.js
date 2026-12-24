@@ -39,9 +39,10 @@ function wireAuth() {
   $('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
+    const v = Object.fromEntries(new FormData(f)); // read BEFORE disabling the inputs
     busy(f, true);
     try {
-      await login(Object.fromEntries(new FormData(f)));
+      await login(v);
       await enter();
     } catch (err) {
       $('auth-error').textContent = err.message;
