@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#202c33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Chat Admin">
+  <meta name="robots" content="noindex">
+  <title>Mini WhatsApp Admin</title>
+  <link rel="manifest" href="admin.webmanifest">
+  <link rel="icon" href="icons/admin-192.png">
+  <link rel="apple-touch-icon" href="icons/admin-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+  <div id="update-banner" class="update-banner" hidden>New version available — tap to update</div>
+
+  <section id="screen-auth" class="screen auth" hidden>
+    <div class="auth-card">
+      <img src="icons/admin-192.png" alt="" class="logo">
+      <h1>Admin</h1>
+      <form id="form-login">
+        <input name="username" placeholder="Admin username" autocapitalize="none" autocomplete="username" required>
+        <input name="pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="6-digit PIN" autocomplete="current-password" required>
+        <button type="submit" class="primary">Log in</button>
+      </form>
+      <p id="auth-error" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="screen-admin" class="screen" hidden>
+    <header class="topbar">
+      <h2>Admin</h2>
+      <button id="btn-refresh" class="icon" aria-label="Refresh">⟳</button>
+      <button id="btn-logout" class="icon" aria-label="Log out">⏻</button>
+    </header>
+
+    <div class="admin">
+      <div class="card">
+        <h3>Free-tier health</h3>
+        <div id="stats" class="stats"></div>
+        <p class="muted small">Limits: 500 MB database · 1 GB file storage · 200 concurrent realtime connections.</p>
+      </div>
+
+      <div class="card">
+        <h3>Invite codes</h3>
+        <div class="inline">
+          <input id="inv-uses" type="number" min="1" value="1" title="Max uses" placeholder="Max uses">
+          <input id="inv-days" type="number" min="0" value="7" title="Expires in days (0 = never)" placeholder="Expiry days">
+        </div>
+        <select id="inv-group"><option value="">No auto-join group</option></select>
+        <button id="btn-new-code" class="primary">Generate code</button>
+        <div id="codes"></div>
+      </div>
+
+      <div class="card">
+        <h3>Users</h3>
+        <input id="user-filter" type="search" placeholder="Filter users">
+        <div id="users"></div>
+      </div>
+
+      <div class="card">
+        <h3>App switches</h3>
+        <label class="inline"><input type="checkbox" id="sw-maint" style="width:auto"> Maintenance mode (blocks sending)</label>
+        <label class="inline"><input type="checkbox" id="sw-signups" style="width:auto"> New sign-ups open</label>
+        <label class="inline"><input type="checkbox" id="sw-media" style="width:auto"> Media uploads enabled</label>
+        <input id="sw-announce" placeholder="Announcement banner (empty = none)" maxlength="200">
+        <button id="btn-save-settings" class="primary">Save switches</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

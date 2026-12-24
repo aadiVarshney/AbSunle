@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#075e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mini Chat">
+  <title>Mini WhatsApp</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+  <div id="update-banner" class="update-banner" hidden>New version available — tap to update</div>
+  <div id="announcement" class="announcement" hidden></div>
+
+  <!-- 1. AUTH -->
+  <section id="screen-auth" class="screen auth" hidden>
+    <div class="auth-card">
+      <img src="icons/icon-192.png" alt="" class="logo">
+      <h1>Mini WhatsApp</h1>
+      <div class="tabs">
+        <button type="button" data-tab="join" class="active">Join with invite</button>
+        <button type="button" data-tab="login">Log in</button>
+      </div>
+
+      <form id="form-join" autocomplete="off">
+        <input name="code" placeholder="Invite code (e.g. CHAT-7KQ2M9XA)" autocapitalize="characters" required>
+        <input name="username" placeholder="Username (a-z, 0-9, _)" autocapitalize="none" autocorrect="off"
+               pattern="[a-z0-9_]{3,20}" title="3-20 characters: lowercase letters, numbers, underscore" required>
+        <input name="displayName" placeholder="Your name" maxlength="40" required>
+        <input name="pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6"
+               placeholder="Choose a 6-digit PIN" autocomplete="new-password" required>
+        <input name="pin2" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6"
+               placeholder="Confirm PIN" autocomplete="new-password" required>
+        <button type="submit" class="primary">Join</button>
+        <p class="hint">Remember your username and PIN — they restore your chats on a new phone.</p>
+      </form>
+
+      <form id="form-login" hidden>
+        <input name="username" placeholder="Username" autocapitalize="none" autocorrect="off" autocomplete="username" required>
+        <input name="pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6"
+               placeholder="6-digit PIN" autocomplete="current-password" required>
+        <button type="submit" class="primary">Log in</button>
+      </form>
+
+      <p id="auth-error" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- 2. CHAT LIST -->
+  <section id="screen-chats" class="screen" hidden>
+    <header class="topbar">
+      <h2>Chats</h2>
+      <button id="btn-settings" class="icon" aria-label="Settings">⚙︎</button>
+    </header>
+    <div class="searchbar"><input id="chat-search" type="search" placeholder="Search chats"></div>
+    <ul id="chat-list" class="list"></ul>
+    <button id="btn-new" class="fab" aria-label="New chat">+</button>
+  </section>
+
+  <!-- 2b. NEW CHAT / NEW GROUP -->
+  <section id="screen-new" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon" data-back aria-label="Back">←</button>
+      <h2>New chat</h2>
+    </header>
+    <div class="searchbar"><input id="user-search" type="search" placeholder="Search name or username"></div>
+    <div class="group-bar">
+      <input id="group-name" placeholder="Group name — tick people below to make a group" maxlength="40">
+      <button id="btn-create-group" class="primary" disabled>Create group</button>
+    </div>
+    <ul id="user-list" class="list"></ul>
+  </section>
+
+  <!-- 3. CHAT ROOM -->
+  <section id="screen-room" class="screen room" hidden>
+    <header class="topbar">
+      <button class="icon" data-back aria-label="Back">←</button>
+      <div id="room-avatar" class="avatar"></div>
+      <div class="room-title">
+        <strong id="room-name"></strong>
+        <small id="room-status"></small>
+      </div>
+    </header>
+    <div id="messages" class="messages"></div>
+    <form id="composer" class="composer">
+      <textarea id="msg-input" rows="1" placeholder="Message" maxlength="4000"></textarea>
+      <button type="submit" class="send" aria-label="Send">➤</button>
+    </form>
+  </section>
+
+  <!-- 4. PROFILE & SETTINGS -->
+  <section id="screen-settings" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon" data-back aria-label="Back">←</button>
+      <h2>Settings</h2>
+    </header>
+    <div class="settings">
+      <p class="muted">Signed in as <strong id="set-username"></strong></p>
+      <form id="form-settings">
+        <label>Display name <input id="set-display" maxlength="40" required></label>
+        <label>About <input id="set-about" maxlength="140"></label>
+        <button type="submit" class="primary">Save profile</button>
+      </form>
+      <label class="switch"><input type="checkbox" id="set-dark"> Dark mode</label>
+      <button id="btn-logout" class="danger">Log out</button>
+      <p class="muted small">Version <span id="set-version"></span></p>
+    </div>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
