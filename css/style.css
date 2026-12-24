@@ -176,6 +176,26 @@ button.icon { color: var(--topbar-text); font-size: 22px; width: 40px; height: 4
   background: var(--brand-2); color: #fff; font-size: 18px;
 }
 
+.composer .attach, .composer .cancel-rec {
+  width: 40px; height: 46px; flex-shrink: 0; font-size: 22px; color: var(--muted);
+}
+.composer .attach:disabled { opacity: .4; }
+.composer .send.recording { background: var(--danger); }
+.composer textarea:disabled { color: var(--danger); }
+.composer textarea:disabled::placeholder { color: var(--danger); opacity: 1; }
+
+/* Media inside bubbles */
+.media-img {
+  display: block; width: 240px; max-width: 100%; height: auto; min-height: 60px;
+  border-radius: 8px; margin: 2px 0 4px; background: var(--bg-2); object-fit: cover; cursor: zoom-in;
+}
+.media-audio { display: block; width: 240px; max-width: 100%; height: 40px; margin: 2px 0; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.92);
+  display: flex; align-items: center; justify-content: center; cursor: zoom-out;
+}
+.lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
 /* ============ Settings ============ */
 .settings { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .settings form { display: flex; flex-direction: column; gap: 12px; }

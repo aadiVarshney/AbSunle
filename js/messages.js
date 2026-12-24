@@ -1,5 +1,9 @@
 import { sb, state, fire } from './supabase.js';
 import { el, avatar, fmtTime, fmtDay, fmtLastSeen, show, toast, onLongPress } from './ui.js';
+import {
+  compressImage, dimsFromPath, uploadMedia, cachedUrl, signedUrl,
+  canRecord, isRecording, startRecording, stopRecording, cancelRecording,
+} from './media.js';
 
 const PAGE = 30;
 let room = null; // the open chat
@@ -42,6 +46,7 @@ export async function openRoom(chat, { replace = false } = {}) {
   scrollToBottom();
   subscribe(r);
   updateStatus();
+  updateComposer();
   fire(sb.rpc('mark_read', { p_conv: r.id }));
 }
 
@@ -50,6 +55,12 @@ export async function closeRoom() {
   const r = room;
   room = null;
   clearTimeout(r.typingTimer);
+  if (isRecording()) {
+    await cancelRecording();
+    const input = $('msg-input');
+    input.disabled = false;
+    input.placeholder = 'Message';
+  }
   if (r.channel) await sb.removeChannel(r.channel);
 }
 
@@ -138,8 +149,8 @@ function bubble(m) {
   if (m.is_deleted) {
     b.append(el('div', 'text deleted', 'This message was deleted'));
   } else {
-    if (m.media_type === 'image') b.append(el('div', 'text', '📷 Photo'));
-    if (m.media_type === 'audio') b.append(el('div', 'text', '🎤 Voice note'));
+    if (m.media_type === 'image' && m.media_url) b.append(imageEl(m.media_url));
+    if (m.media_type === 'audio' && m.media_url) b.append(audioEl(m.media_url));
     if (m.content) b.append(el('div', 'text', m.content));
   }
   const meta = el('span', 'meta', fmtTime(m.created_at) + (m.edited_at && !m.is_deleted ? ' · edited' : ''));
@@ -150,6 +161,47 @@ function bubble(m) {
   }
   b.append(meta);
   return b;
+}
+
+// Reuse the same <img>/<audio> node across re-renders, so a playing voice note
+// keeps playing and photos don't flicker when a new message arrives.
+const mediaNodes = new Map();
+
+function imageEl(path) {
+  if (mediaNodes.has(path)) return mediaNodes.get(path);
+  const img = el('img', 'media-img');
+  mediaNodes.set(path, img);
+  img.alt = 'Photo';
+  img.loading = 'lazy';
+  const d = dimsFromPath(path);
+  if (d) img.style.aspectRatio = `${d.w} / ${d.h}`; // reserve space → no scroll jumps
+  const set = (u) => { if (u) img.src = u; };
+  const hit = cachedUrl(path);
+  hit ? set(hit) : signedUrl(path).then(set);
+  img.addEventListener('click', () => { if (img.src) openLightbox(img.src); });
+  return img;
+}
+
+function audioEl(path) {
+  if (mediaNodes.has(path)) return mediaNodes.get(path);
+  const a = el('audio', 'media-audio');
+  mediaNodes.set(path, a);
+  a.controls = true;
+  a.preload = 'metadata';
+  const set = (u) => { if (u) a.src = u; };
+  const hit = cachedUrl(path);
+  hit ? set(hit) : signedUrl(path).then(set);
+  return a;
+}
+
+function openLightbox(src) {
+  const box = el('div', 'lightbox');
+  const img = el('img');
+  img.src = src;
+  img.alt = 'Photo';
+  box.append(img);
+  box.addEventListener('click', () => box.remove());
+  document.body.append(box);
 }
 
 function render() {
@@ -213,11 +265,82 @@ async function send(text) {
   return true;
 }
 
+async function sendMedia({ blob, type, mediaType, ext, suffix = '', caption = null }) {
+  const r = room;
+  try {
+    const path = await uploadMedia(r.id, blob, ext, type, suffix);
+    const { data, error } = await sb
+      .from('messages')
+      .insert({ conversation_id: r.id, media_url: path, media_type: mediaType, content: caption })
+      .select()
+      .single();
+    if (error) throw error;
+    if (room === r) onNewMessage(data);
+  } catch (err) {
+    toast(err.message || 'Could not send');
+  }
+}
+
+async function sendPhoto(file) {
+  if (!room) return;
+  const input = $('msg-input');
+  const caption = input.value.trim() || null;
+  $('btn-attach').disabled = true;
+  toast('Sending photo…');
+  try {
+    const { blob, w, h } = await compressImage(file);
+    input.value = '';
+    await sendMedia({ blob, type: 'image/jpeg', mediaType: 'image', ext: 'jpg', suffix: `_${w}x${h}`, caption });
+  } catch (err) {
+    toast(err.message || 'Could not read this photo');
+  } finally {
+    $('btn-attach').disabled = false;
+  }
+}
+
+// ---- composer button: ➤ when there is text, 🎤 when empty, ■ while recording
+function updateComposer() {
+  const btn = $('btn-send');
+  const hasText = !!$('msg-input').value.trim();
+  const mediaOn = state.settings?.media_uploads_enabled !== false;
+  $('btn-attach').hidden = !mediaOn;
+  if (isRecording()) { btn.textContent = '■'; btn.classList.add('recording'); btn.setAttribute('aria-label', 'Stop and send'); }
+  else if (!hasText && mediaOn && canRecord()) { btn.textContent = '🎤'; btn.classList.remove('recording'); btn.setAttribute('aria-label', 'Record voice note'); }
+  else { btn.textContent = '➤'; btn.classList.remove('recording'); btn.setAttribute('aria-label', 'Send'); }
+  $('btn-cancel-rec').hidden = !isRecording();
+}
+
+async function toggleRecording() {
+  const input = $('msg-input');
+  if (!isRecording()) {
+    try {
+      await startRecording((ms) => {
+        const s = Math.floor(ms / 1000);
+        input.placeholder = `● Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} — tap ■ to send`;
+        if (s >= 120) toggleRecording(); // 2-minute cap keeps files small
+      });
+      input.disabled = true;
+      input.placeholder = '● Recording 0:00 — tap ■ to send';
+    } catch {
+      toast('Microphone permission is needed for voice notes');
+    }
+    updateComposer();
+    return;
+  }
+  const res = await stopRecording();
+  input.disabled = false;
+  input.placeholder = 'Message';
+  updateComposer();
+  if (!res || res.ms < 800) return toast('Voice note too short');
+  toast('Sending voice note…');
+  await sendMedia({ blob: res.blob, type: res.type, mediaType: 'audio', ext: res.ext });
+}
+
 async function deleteForEveryone(m) {
   if (!confirm('Delete this message for everyone?')) return;
-  const { error } = await sb.from('messages').update({ is_deleted: true, content: null }).eq('id', m.id);
+  const { error } = await sb.from('messages').update({ is_deleted: true, content: null, media_url: null }).eq('id', m.id);
   if (error) return toast(error.message);
-  Object.assign(m, { is_deleted: true, content: null });
+  Object.assign(m, { is_deleted: true, content: null, media_url: null });
   render();
 }
 
@@ -240,17 +363,42 @@ export function initMessages() {
   const autoGrow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 120)}px`; };
   input.addEventListener('input', () => { autoGrow(); sendTyping(); });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (input.value.trim()) form.requestSubmit(); // Enter never starts a voice note
+    }
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!room) return;
     const text = input.value.trim();
-    if (!text || !room) return;
+    if (isRecording() || (!text && $('btn-send').textContent === '🎤')) return toggleRecording();
+    if (!text) return;
     input.value = '';
     autoGrow();
-    if (!(await send(text))) input.value = text;
+    updateComposer();
+    if (!(await send(text))) { input.value = text; updateComposer(); }
     input.focus();
   });
+  input.addEventListener('input', updateComposer);
+
+  // Photos
+  const file = $('file-input');
+  $('btn-attach').addEventListener('click', () => file.click());
+  file.addEventListener('change', () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (f) sendPhoto(f);
+  });
+
+  // Cancel a voice note
+  $('btn-cancel-rec').addEventListener('click', async () => {
+    await cancelRecording();
+    input.disabled = false;
+    input.placeholder = 'Message';
+    updateComposer();
+  });
+  updateComposer();
 
   $('messages').addEventListener('scroll', async () => {
     const r = room;
