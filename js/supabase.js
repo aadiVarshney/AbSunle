@@ -15,3 +15,8 @@ export const state = {
   online: new Set(),      // user ids currently online (Realtime Presence)
   settings: null,         // row from public.app_settings
 };
+
+// Supabase queries only run when awaited or .then()'d. Use fire() for
+// "send and don't wait" calls (read receipts etc.) so they actually execute.
+export const fire = (query) =>
+  query.then(({ error }) => { if (error) console.warn('[supabase]', error.message); });

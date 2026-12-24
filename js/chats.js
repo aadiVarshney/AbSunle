@@ -1,4 +1,4 @@
-import { sb, state } from './supabase.js';
+import { sb, state, fire } from './supabase.js';
 import { el, avatar, fmtListTime, show, toast } from './ui.js';
 import { openRoom, currentRoomId } from './messages.js';
 
@@ -58,7 +58,7 @@ export function startInbox() {
   inbox = sb
     .channel('inbox')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => {
-      if (p.new.sender_id !== state.profile.id) sb.rpc('mark_delivered');
+      if (p.new.sender_id !== state.profile.id) fire(sb.rpc('mark_delivered'));
       if (p.new.conversation_id !== currentRoomId() || document.visibilityState !== 'visible') {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(refreshChatList, 300);

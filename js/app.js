@@ -1,4 +1,4 @@
-import { sb, state, emailToUsername } from './supabase.js';
+import { sb, state, emailToUsername, fire } from './supabase.js';
 import { show, toast, registerSW, applyTheme, setTheme } from './ui.js';
 import { join, login, logout, loadProfile } from './auth.js';
 import { initChats, refreshChatList, startInbox } from './chats.js';
@@ -81,7 +81,7 @@ async function enter() {
     startInbox();
     startHeartbeat();
   }
-  sb.rpc('mark_delivered');
+  fire(sb.rpc('mark_delivered'));
   await refreshChatList();
   fillSettings();
   show('screen-chats');
@@ -117,7 +117,7 @@ function startHeartbeat() {
   document.addEventListener('visibilitychange', () => {
     ping();
     if (document.visibilityState === 'visible' && state.profile) {
-      sb.rpc('mark_delivered');
+      fire(sb.rpc('mark_delivered'));
       refreshChatList();
       loadAppSettings();
     }

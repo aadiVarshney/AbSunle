@@ -1,4 +1,4 @@
-import { sb, state } from './supabase.js';
+import { sb, state, fire } from './supabase.js';
 import { el, avatar, fmtTime, fmtDay, fmtLastSeen, show, toast, onLongPress } from './ui.js';
 
 const PAGE = 30;
@@ -42,7 +42,7 @@ export async function openRoom(chat, { replace = false } = {}) {
   scrollToBottom();
   subscribe(r);
   updateStatus();
-  sb.rpc('mark_read', { p_conv: r.id });
+  fire(sb.rpc('mark_read', { p_conv: r.id }));
 }
 
 export async function closeRoom() {
@@ -113,7 +113,7 @@ function onNewMessage(m) {
   if (m.sender_id !== state.profile.id) {
     r.typingName = null;
     updateStatus();
-    if (document.visibilityState === 'visible') sb.rpc('mark_read', { p_conv: r.id });
+    if (document.visibilityState === 'visible') fire(sb.rpc('mark_read', { p_conv: r.id }));
   }
   render();
   if (nearBottom || m.sender_id === state.profile.id) scrollToBottom();
@@ -265,6 +265,6 @@ export function initMessages() {
 
   document.addEventListener('presence', updateStatus);
   document.addEventListener('visibilitychange', () => {
-    if (room && document.visibilityState === 'visible') sb.rpc('mark_read', { p_conv: room.id });
+    if (room && document.visibilityState === 'visible') fire(sb.rpc('mark_read', { p_conv: room.id }));
   });
 }
